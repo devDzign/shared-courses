@@ -47,12 +47,12 @@ les chemins doivent donc rester relatifs.
 
 L'app est construite depuis ce dépôt et servie par Render en site statique (blueprint
 `render.yaml`) : `npm ci && npm run build`, puis publication de `dist/`. Chaque push sur `main`
-redéploie. Adresse Render : https://courseadeux.onrender.com, domaine : **coursesadeux.fr**.
+redéploie. Adresse Render : https://coursesadeux.onrender.com, domaine : **coursesadeux.fr**.
 
 Mise en place, une seule fois :
 
 1. Sur Render : **New → Blueprint**, choisir ce dépôt. Render lit `render.yaml` et crée le site
-   statique `courseadeux`. Un service créé à la main doit reprendre les mêmes réglages :
+   statique `coursesadeux`. Un service créé à la main doit reprendre les mêmes réglages :
    Build Command `npm ci && npm run build`, Publish Directory `dist`.
 2. Chez le registrar de `coursesadeux.fr`, ajouter les enregistrements DNS que Render affiche dans
    **Settings → Custom Domains** (en général un `A` pour l'apex et un `CNAME` pour `www`).

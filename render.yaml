@@ -2,7 +2,7 @@
 services:
   - type: web
     runtime: static
-    name: courseadeux
+    name: coursesadeux
     branch: main
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
