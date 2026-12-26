@@ -5,9 +5,16 @@ import { forget, readLock, remember, remembered } from './lock.js'
 import Shell from './Shell.jsx'
 import { connect } from './store.js'
 
+// Pourquoi la liste n'est pas joignable : un message par cause, pour que le
+// diagnostic se lise sur la page.
+const FAILURES = {
+  server: 'Le serveur de la liste ne répond pas : vérifiez la connexion, puis rechargez la page.',
+  claude: 'La liste n’est pas joignable ici : ouvrez-la depuis claude.ai, en étant connecté·e.',
+}
+
 // Porte d'entrée : connexion à la base, puis code, puis la liste.
 export default function Root({ initial }) {
-  const [store, setStore] = useState(undefined) // undefined : connexion ; null : indisponible
+  const [store, setStore] = useState(undefined) // undefined : connexion ; { failed } : indisponible
   const [lock, setLock] = useState(undefined) // undefined : inconnu ; null : pas encore de code
   const [owner, setOwner] = useState(null)
   const [unlocked, setUnlocked] = useState(() => remembered())
@@ -23,7 +30,7 @@ export default function Root({ initial }) {
   }, [])
 
   useEffect(() => {
-    if (!store) return undefined
+    if (!store || store.failed) return undefined
     const timer = setTimeout(() => setSlow(true), 10000)
     const stop = store.watchLock(
       (raw) => {
@@ -43,8 +50,9 @@ export default function Root({ initial }) {
     }
   }, [store])
 
-  if (store === null) {
-    return <Splash bad text="La liste n'est pas joignable pour l'instant. Vérifiez la connexion, puis rechargez la page." />
+  const reason = store?.failed
+  if (reason) {
+    return <Splash bad text={FAILURES[reason] ?? FAILURES.server} />
   }
   if (store === undefined || lock === undefined) {
     return <Splash text={slow ? 'La liste met du temps à répondre…' : 'Ouverture de la liste…'} />

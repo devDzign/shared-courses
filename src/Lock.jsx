@@ -48,7 +48,7 @@ export default function Lock({ lock, owner, store, onUnlock }) {
       let token = null
       try {
         const hash = await hashCode(value, lock.salt)
-        // Supabase vérifie le code côté serveur ; ailleurs on compare ici.
+        // Le serveur vérifie le code ; dans l'artefact et en local, on compare ici.
         token = store.unlock ? await store.unlock(hash) : hash === lock.hash ? hash : null
       } catch (e) {
         setBusy(false)

@@ -1,7 +1,7 @@
 # Nos courses
 
 Listes de courses partagées à deux, en temps réel, pensées pour le téléphone.
-Petite app React, servie par Render, avec Supabase pour les données partagées.
+Petite app React servie par un serveur Node sur Render, avec une base SQLite sur disque persistant.
 
 ## Fonctionnalités
 
@@ -18,83 +18,80 @@ Petite app React, servie par Render, avec Supabase pour les données partagées.
 
 ## Stack
 
-- React 19 et Vite 7, sans autre dépendance.
-- Données : Supabase sur le site (`src/supabase.js`), la base de l'artefact quand la page tourne
-  dans claude.ai, `localStorage` en local. Les trois exposent la même interface (`src/store.js`).
+- React 19 et Vite 7 pour l'app.
+- Serveur Node 22 (Express) : sert le site et l'API, temps réel par Server-Sent Events.
+- Base SQLite intégrée à Node (`node:sqlite`, aucune dépendance native), sur le disque persistant
+  de Render.
+- Le même code tourne aussi en artefact Claude (base de l'artefact) et en local sans serveur
+  (`localStorage`) : `src/store.js` choisit le stockage, tous exposent la même interface.
 
 ## Démarrer en local
 
 ```bash
 npm install
-npm run dev
+npm run dev        # l'app seule, données en localStorage
 ```
 
-En local, chaque onglet reçoit son propre identifiant : ouvrir deux onglets simule deux téléphones,
-ce qui permet de tester les notifications et la pastille « nouveau ». Les données sont synchronisées
-entre onglets via `localStorage`.
+En `localStorage`, chaque onglet reçoit son propre identifiant : deux onglets simulent deux
+téléphones (notifications, pastille « nouveau »).
 
-## Construire
+Pour tester avec le vrai serveur, dans un second terminal :
 
 ```bash
-npm run build     # produit dist/
-npm run preview   # sert dist/ pour vérifier le build
+npm run server     # API sur le port 3000, base dans ./data/
 ```
 
-La configuration Vite utilise `base: './'` : l'artefact sert les fichiers à côté d'`index.html`,
-les chemins doivent donc rester relatifs.
+Vite relaie alors `/api` vers le serveur. Deux fenêtres de navigation privée jouent les deux
+téléphones (chacune a son cookie de session).
+
+Tests de l'API : `npm test`.
+
+## Construire et lancer comme en production
+
+```bash
+npm run build      # produit dist/
+npm start          # sert dist/ et l'API sur http://localhost:3000
+```
 
 ## Déploiement
 
-Le site est autonome : construit depuis ce dépôt, servi par Render en site statique
-(`render.yaml`), avec Supabase pour les données partagées et le temps réel.
+Render, service web `coursesadeux` décrit par `render.yaml` : `npm ci && npm run build`, puis
+`npm start`. La base SQLite vit sur un disque persistant de 1 Go monté sur `/var/data`.
 
-- Adresse Render : https://coursesadeux.onrender.com, domaine : **coursesadeux.fr**.
+- Adresse : celle du service sur Render (`.onrender.com`), puis **coursesadeux.fr**.
 - **Une release GitHub publiée = une mise en ligne.** Render n'a pas d'auto-deploy : le workflow
-  `.github/workflows/deploiement-release.yml` construit l'app, vérifie que le tag est la tête de
-  `main`, puis appelle le Deploy Hook de Render.
+  `.github/workflows/deploiement-release.yml` lance les tests, construit l'app, vérifie que le
+  tag est la tête de `main`, puis appelle le Deploy Hook de Render.
+- Coût : offre Starter (7 $/mois, obligatoire pour un disque) + disque 1 Go (≈ 0,25 $/mois).
+  Avec un disque, Render coupe le service quelques secondes à chaque déploiement.
 
 ### Mise en place, une seule fois
 
-**Supabase**
-
-1. Créer un projet sur supabase.com.
-2. **Authentication → Sign In / Providers** : activer **Allow anonymous sign-ins**.
-3. **SQL Editor** : coller et exécuter `supabase/schema.sql` (il peut être relancé).
-4. **Project Settings → API** : noter l'URL du projet et la clé `anon` (publique par conception,
-   les droits sont portés par les règles du schéma).
-
-**Render** (service `coursesadeux`)
-
-1. **Settings** : Build Command `npm ci && npm run build`, Publish Directory `dist`,
-   **Auto-Deploy : Off**, et aucune règle dans Redirects/Rewrites.
-2. **Environment** : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`.
-3. **Settings → Deploy Hook** : copier l'URL.
-4. **Custom Domains** : ajouter `coursesadeux.fr` et `www.coursesadeux.fr`, puis créer chez le
-   registrar les enregistrements DNS affichés.
-
-**GitHub** (Settings → Secrets and variables → Actions)
-
-- Secret `RENDER_DEPLOY_HOOK` : l'URL du Deploy Hook.
-- Variables (facultatives, pour que le build de contrôle soit identique) : `VITE_SUPABASE_URL`,
-  `VITE_SUPABASE_ANON_KEY`.
+1. Render : **New → Blueprint**, choisir ce dépôt, **Apply**. Le service, son disque et ses
+   variables (`NODE_ENV`, `DATA_DIR`) sont créés depuis `render.yaml`.
+2. Render, dans le service : **Settings → Deploy Hook**, copier l'URL.
+3. GitHub, **Settings → Secrets and variables → Actions** : secret `RENDER_DEPLOY_HOOK`.
+4. Domaine : dans **Settings → Custom Domains**, Render affiche les enregistrements DNS à créer
+   chez le registrar pour `coursesadeux.fr` et `www.coursesadeux.fr`.
 
 ### Publier une version
 
-Sur GitHub : **Releases → Draft a new release**, tag `vX.Y.Z` sur `main`, **Publish release**.
+GitHub : **Releases → Draft a new release**, tag `vX.Y.Z` sur `main`, **Publish release**.
 
 ### Sécurité
 
-- Chaque appareil ouvre une session anonyme Supabase et donne son prénom une fois.
-- Le code d'accès est la vraie protection : son empreinte PBKDF2 n'est jamais lisible, le serveur
-  la compare et n'ouvre les données qu'aux appareils qui ont tapé le bon code (10 échecs par
-  appareil ou 50 au total en 10 minutes bloquent les essais).
+- Chaque appareil reçoit un cookie de session (HttpOnly, SameSite=Strict) et donne son prénom une
+  fois. Les écritures exigent en plus l'en-tête `X-Courses`.
+- Le code d'accès est la vraie protection : son empreinte PBKDF2, calculée sur l'appareil, n'est
+  jamais renvoyée ; le serveur la compare et n'ouvre les données qu'aux appareils qui ont tapé le
+  bon code (10 échecs par appareil ou 50 au total en 10 minutes bloquent les essais).
 - Le premier appareil qui choisit le code en est le propriétaire ; lui seul peut le changer, et
   un nouveau code oblige les autres appareils à le retaper.
 
-### En local
+### Sauvegarde
 
-Sans `.env.local`, l'app utilise `localStorage`. Pour tester contre Supabase, copier
-`.env.example` en `.env.local` et le remplir.
+La base est le fichier `/var/data/courses.sqlite`. Render prend un instantané quotidien des
+disques (restauration depuis **Disks** dans le service).
 
 ## Structure
 
@@ -109,8 +106,10 @@ Sans `.env.local`, l'app utilise `localStorage`. Pour tester contre Supabase, co
 | `src/catalog.js` | Magasins et raccourcis |
 | `src/lists.js` | Statuts et lien d'une liste |
 | `src/store.js` | Choix du stockage et stockages artefact / `localStorage` |
-| `src/supabase.js` | Stockage Supabase (données, temps réel, code d'accès, prénoms) |
-| `supabase/schema.sql` | Tables, règles d'accès et fonctions Supabase |
+| `src/remote.js` | Client de l'API du serveur (données, temps réel, code d'accès, prénoms) |
+| `server/app.js` | API, sessions, code d'accès, temps réel, service du site |
+| `server/db.js` | Base SQLite et tables |
+| `test/server.test.js` | Tests de l'API (`npm test`) |
 
 ## Modèle de données
 
@@ -121,5 +120,5 @@ Sans `.env.local`, l'app utilise `localStorage`. Pour tester contre Supabase, co
 | `messages/<id>` | `{ text, by, at }`, les 60 derniers sont gardés |
 | `config/lock` | `{ salt, hash, len }`, écrit par le propriétaire seul |
 
-`by` est un identifiant opaque. Sur le site, les prénoms vivent dans la table `profiles` de
-Supabase, lisible seulement par les appareils qui ont le code.
+`by` est un identifiant opaque. Sur le site, les prénoms vivent dans la table `devices` du
+serveur et ne sont lus que par les appareils qui ont le code.

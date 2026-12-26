@@ -3,7 +3,7 @@
 // PBKDF2. Chaque appareil retient l'empreinte une fois le bon code tapé, et
 // redemande le code si le propriétaire en choisit un nouveau.
 //
-// Sur le site autonome (Supabase), le code est la vraie protection : le
+// Sur le site autonome (serveur Node), le code est la vraie protection : le
 // serveur compare l'empreinte et n'ouvre les données qu'aux appareils qui l'ont
 // tapé. Dans l'artefact, c'est un verrou d'usage : l'accès aux données reste
 // celui du partage claude.ai.
