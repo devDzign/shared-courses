@@ -14,9 +14,6 @@ services:
     # Seule la publication d'une release déploie, via
     # .github/workflows/deploiement-release.yml.
     autoDeploy: false
-    domains:
-      - coursesadeux.fr
-      - www.coursesadeux.fr
     envVars:
       - key: NODE_ENV
         value: production
