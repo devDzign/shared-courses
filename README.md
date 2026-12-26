@@ -1,7 +1,7 @@
 # Nos courses
 
 Listes de courses partagées à deux, en temps réel, pensées pour le téléphone.
-Petite app React publiée comme artefact Claude, sans backend à héberger.
+Petite app React, servie par Render, avec Supabase pour les données partagées.
 
 ## Fonctionnalités
 
@@ -19,8 +19,8 @@ Petite app React publiée comme artefact Claude, sans backend à héberger.
 ## Stack
 
 - React 19 et Vite 7, sans autre dépendance.
-- Données : la base partagée de l'artefact Claude une fois publié, `localStorage` en local.
-  Les deux exposent la même interface (`src/store.js`).
+- Données : Supabase sur le site (`src/supabase.js`), la base de l'artefact quand la page tourne
+  dans claude.ai, `localStorage` en local. Les trois exposent la même interface (`src/store.js`).
 
 ## Démarrer en local
 
@@ -45,22 +45,56 @@ les chemins doivent donc rester relatifs.
 
 ## Déploiement
 
-L'app est construite depuis ce dépôt et servie par Render en site statique (blueprint
-`render.yaml`) : `npm ci && npm run build`, puis publication de `dist/`. Chaque push sur `main`
-redéploie. Adresse Render : https://coursesadeux.onrender.com, domaine : **coursesadeux.fr**.
+Le site est autonome : construit depuis ce dépôt, servi par Render en site statique
+(`render.yaml`), avec Supabase pour les données partagées et le temps réel.
 
-Mise en place, une seule fois :
+- Adresse Render : https://coursesadeux.onrender.com, domaine : **coursesadeux.fr**.
+- **Une release GitHub publiée = une mise en ligne.** Render n'a pas d'auto-deploy : le workflow
+  `.github/workflows/deploiement-release.yml` construit l'app, vérifie que le tag est la tête de
+  `main`, puis appelle le Deploy Hook de Render.
 
-1. Sur Render : **New → Blueprint**, choisir ce dépôt. Render lit `render.yaml` et crée le site
-   statique `coursesadeux`. Un service créé à la main doit reprendre les mêmes réglages :
-   Build Command `npm ci && npm run build`, Publish Directory `dist`.
-2. Chez le registrar de `coursesadeux.fr`, ajouter les enregistrements DNS que Render affiche dans
-   **Settings → Custom Domains** (en général un `A` pour l'apex et un `CNAME` pour `www`).
-3. Attendre la vérification du domaine et le certificat HTTPS, émis automatiquement par Render.
+### Mise en place, une seule fois
 
-> **Limite actuelle** : les données passent par la base de l'artefact Claude (`src/store.js`).
-> Hors claude.ai, elle n'existe pas et l'app affiche « La liste n'est pas joignable ici ».
-> Pour fonctionner sur Render, l'app a besoin de son propre backend de données.
+**Supabase**
+
+1. Créer un projet sur supabase.com.
+2. **Authentication → Sign In / Providers** : activer **Allow anonymous sign-ins**.
+3. **SQL Editor** : coller et exécuter `supabase/schema.sql` (il peut être relancé).
+4. **Project Settings → API** : noter l'URL du projet et la clé `anon` (publique par conception,
+   les droits sont portés par les règles du schéma).
+
+**Render** (service `coursesadeux`)
+
+1. **Settings** : Build Command `npm ci && npm run build`, Publish Directory `dist`,
+   **Auto-Deploy : Off**, et aucune règle dans Redirects/Rewrites.
+2. **Environment** : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`.
+3. **Settings → Deploy Hook** : copier l'URL.
+4. **Custom Domains** : ajouter `coursesadeux.fr` et `www.coursesadeux.fr`, puis créer chez le
+   registrar les enregistrements DNS affichés.
+
+**GitHub** (Settings → Secrets and variables → Actions)
+
+- Secret `RENDER_DEPLOY_HOOK` : l'URL du Deploy Hook.
+- Variables (facultatives, pour que le build de contrôle soit identique) : `VITE_SUPABASE_URL`,
+  `VITE_SUPABASE_ANON_KEY`.
+
+### Publier une version
+
+Sur GitHub : **Releases → Draft a new release**, tag `vX.Y.Z` sur `main`, **Publish release**.
+
+### Sécurité
+
+- Chaque appareil ouvre une session anonyme Supabase et donne son prénom une fois.
+- Le code d'accès est la vraie protection : son empreinte PBKDF2 n'est jamais lisible, le serveur
+  la compare et n'ouvre les données qu'aux appareils qui ont tapé le bon code (10 échecs par
+  appareil ou 50 au total en 10 minutes bloquent les essais).
+- Le premier appareil qui choisit le code en est le propriétaire ; lui seul peut le changer, et
+  un nouveau code oblige les autres appareils à le retaper.
+
+### En local
+
+Sans `.env.local`, l'app utilise `localStorage`. Pour tester contre Supabase, copier
+`.env.example` en `.env.local` et le remplir.
 
 ## Structure
 
@@ -74,7 +108,9 @@ Mise en place, une seule fois :
 | `src/notify.js`, `src/Notifications.jsx` | Bandeaux de notification et pastilles |
 | `src/catalog.js` | Magasins et raccourcis |
 | `src/lists.js` | Statuts et lien d'une liste |
-| `src/store.js` | Accès aux données (base partagée ou `localStorage`) |
+| `src/store.js` | Choix du stockage et stockages artefact / `localStorage` |
+| `src/supabase.js` | Stockage Supabase (données, temps réel, code d'accès, prénoms) |
+| `supabase/schema.sql` | Tables, règles d'accès et fonctions Supabase |
 
 ## Modèle de données
 
@@ -85,4 +121,5 @@ Mise en place, une seule fois :
 | `messages/<id>` | `{ text, by, at }`, les 60 derniers sont gardés |
 | `config/lock` | `{ salt, hash, len }`, écrit par le propriétaire seul |
 
-`by` est un identifiant opaque : aucun prénom n'est stocké dans les données.
+`by` est un identifiant opaque. Sur le site, les prénoms vivent dans la table `profiles` de
+Supabase, lisible seulement par les appareils qui ont le code.

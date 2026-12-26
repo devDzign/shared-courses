@@ -1,8 +1,9 @@
 // Accès aux données.
+// - Site autonome (Render) : Supabase, voir src/supabase.js et supabase/schema.sql.
 // - Publiée en artefact Claude : base partagée (`claude.use("db")`), en direct
 //   pour tous ceux qui ont accès à la page.
-// - En local (`npm run dev`) : localStorage, synchronisé entre onglets.
-// Les deux exposent la même interface.
+// - En local (`npm run dev`) sans variables Supabase : localStorage, synchronisé entre onglets.
+// Les trois exposent la même interface.
 //
 // Documents :
 //   lists/<liste>                    { name, createdAt, status, statusAt, by }
@@ -258,14 +259,29 @@ const isLocalDev =
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_KEY)
+
 // Renvoie le stockage à utiliser, ou null si la base partagée est
-// inaccessible (visiteur non connecté, accès retiré…).
+// inaccessible (pas de réseau, configuration absente…).
+// 1. Supabase si l'app a été construite avec ses variables (site autonome).
+// 2. Sinon, la base de l'artefact quand la page tourne dans claude.ai.
+// 3. Sinon, localStorage sur un poste de dev.
 export async function connect() {
+  if (hasSupabase) {
+    try {
+      const { supabaseStore } = await import('./supabase.js')
+      return await supabaseStore(SUPABASE_URL, SUPABASE_KEY)
+    } catch {
+      return null
+    }
+  }
   if (!window.claude?.use) {
     if (isLocalDev) return localStore()
     // Hors poste de dev, on n'invente jamais une liste locale : elle ne serait
-    // pas partagée et l'autre ne verrait rien. On attend le runtime Claude.
-    for (let i = 0; i < 25 && !window.claude?.use; i++) await wait(200)
+    // pas partagée et l'autre ne verrait rien.
+    for (let i = 0; i < 10 && !window.claude?.use; i++) await wait(200)
     if (!window.claude?.use) return null
   }
   const db = await window.claude.use('db')

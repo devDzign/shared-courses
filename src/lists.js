@@ -1,7 +1,9 @@
 // Listes : statuts, dates, lien.
 
-// Adresse de l'app sur claude.ai. `#l-<id>` ouvre directement une liste.
-export const APP_LINK = 'https://claude.ai/artifact/ACW11G2wDQUXPDyntXbLf4'
+// Adresse de l'app : celle du site (Render, coursesadeux.fr), ou celle de
+// l'artefact quand la page tourne dans claude.ai. `#l-<id>` ouvre une liste.
+const ARTIFACT_LINK = 'https://claude.ai/artifact/ACW11G2wDQUXPDyntXbLf4'
+export const APP_LINK = window.claude ? ARTIFACT_LINK : `${location.origin}${location.pathname}`
 export const listLink = (id) => `${APP_LINK}#l-${id}`
 
 export const STATUSES = [

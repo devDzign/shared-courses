@@ -45,10 +45,23 @@ export default function Lock({ lock, owner, store, onUnlock }) {
     if (mode === 'enter') {
       if (!value) return
       setBusy(true)
-      const hash = await hashCode(value, lock.salt)
+      let token = null
+      try {
+        const hash = await hashCode(value, lock.salt)
+        // Supabase vérifie le code côté serveur ; ailleurs on compare ici.
+        token = store.unlock ? await store.unlock(hash) : hash === lock.hash ? hash : null
+      } catch (e) {
+        setBusy(false)
+        if (e?.code === 'too_many') {
+          setUntil(Date.now() + 60000)
+          setNow(Date.now())
+          fail('Trop d’essais : patientez quelques minutes.')
+        } else fail('Code non vérifié : vérifiez la connexion.')
+        return
+      }
       setBusy(false)
-      if (hash === lock.hash) {
-        onUnlock(hash)
+      if (token) {
+        onUnlock(token)
         return
       }
       const f = fails + 1
@@ -81,8 +94,8 @@ export default function Lock({ lock, owner, store, onUnlock }) {
     try {
       const salt = newSalt()
       const hash = await hashCode(value, salt)
-      await store.setLock({ salt, hash, len: value.length, updatedAt: Date.now() })
-      onUnlock(hash)
+      const token = await store.setLock({ salt, hash, len: value.length, updatedAt: Date.now() })
+      onUnlock(token ?? hash)
     } catch (e) {
       setBusy(false)
       setFirst('')

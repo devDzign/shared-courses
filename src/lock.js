@@ -3,8 +3,10 @@
 // PBKDF2. Chaque appareil retient l'empreinte une fois le bon code tapé, et
 // redemande le code si le propriétaire en choisit un nouveau.
 //
-// C'est un verrou d'usage (un téléphone prêté, un ordinateur resté ouvert),
-// pas un coffre-fort : l'accès aux données reste celui du partage claude.ai.
+// Sur le site autonome (Supabase), le code est la vraie protection : le
+// serveur compare l'empreinte et n'ouvre les données qu'aux appareils qui l'ont
+// tapé. Dans l'artefact, c'est un verrou d'usage : l'accès aux données reste
+// celui du partage claude.ai.
 
 const enc = new TextEncoder()
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')

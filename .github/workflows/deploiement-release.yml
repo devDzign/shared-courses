@@ -1,0 +1,54 @@
+# Met le site en ligne à la publication d'une release GitHub.
+# Render n'a pas d'auto-deploy (render.yaml : autoDeploy: false) : seul ce
+# workflow déclenche un déploiement, via le Deploy Hook du service
+# (secret RENDER_DEPLOY_HOOK).
+name: Mise en ligne à la publication d'une release
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: deploiement-production
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # Même build que Render : s'il échoue ici, on ne déclenche rien.
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+
+      # Le Deploy Hook déploie le dernier commit de main : on vérifie que c'est
+      # bien celui de la release, sinon on refuse plutôt que de livrer autre chose.
+      - name: Vérifier que la release est la tête de main
+        run: |
+          git fetch origin main --depth=1
+          tag=$(git rev-parse HEAD)
+          main=$(git rev-parse FETCH_HEAD)
+          if [ "$tag" != "$main" ]; then
+            echo "::error::La release ($tag) n'est pas la tête de main ($main) : déploiement refusé."
+            exit 1
+          fi
+
+      - name: Déclencher le déploiement Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::Secret RENDER_DEPLOY_HOOK absent."; exit 1; fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Déploiement Render déclenché pour ${{ github.event.release.tag_name }}."

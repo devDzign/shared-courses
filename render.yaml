@@ -1,4 +1,6 @@
 # Blueprint Render : l'app est construite depuis ce dépôt et servie en site statique.
+# Sur render.com : New → Blueprint → choisir ce dépôt → Apply.
+# Les variables marquées sync: false sont à saisir dans le tableau de bord.
 services:
   - type: web
     runtime: static
@@ -6,9 +8,20 @@ services:
     branch: main
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
+    # Pas de déploiement à chaque push : seule la publication d'une release
+    # déploie, via le workflow .github/workflows/deploiement-release.yml.
+    autoDeploy: false
     domains:
       - coursesadeux.fr
       - www.coursesadeux.fr
+    envVars:
+      # Projet Supabase (Project Settings → API). Lues au build par Vite et
+      # incluses dans la page : la clé anon est publique par conception, les
+      # droits sont portés par les règles de supabase/schema.sql.
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
     headers:
       # index.html change à chaque build (noms des fichiers d'assets) : jamais en cache.
       - path: /index.html
