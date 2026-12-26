@@ -1,18 +1,18 @@
-# Blueprint Render : serveur Node (site + API) avec la base SQLite sur un disque persistant.
-# Sur render.com : New → Blueprint → choisir ce dépôt → Apply.
+# Blueprint Render : serveur Node (site + API), offre gratuite.
+# Sans disque persistant : la base SQLite est effacée à chaque
+# redémarrage, mise en veille ou déploiement.
 services:
   - type: web
     name: coursesadeux
     runtime: node
-    # Le disque persistant demande une offre payante (Starter : 7 $/mois).
-    plan: starter
+    plan: free
     region: frankfurt
     branch: main
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    # Pas de déploiement à chaque push : seule la publication d'une release
-    # déploie, via le workflow .github/workflows/deploiement-release.yml.
+    # Seule la publication d'une release déploie, via
+    # .github/workflows/deploiement-release.yml.
     autoDeploy: false
     domains:
       - coursesadeux.fr
@@ -20,10 +20,5 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # Dossier de la base SQLite : le point de montage du disque.
       - key: DATA_DIR
-        value: /var/data
-    disk:
-      name: data
-      mountPath: /var/data
-      sizeGB: 1
+        value: ./data
