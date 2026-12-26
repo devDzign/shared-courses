@@ -1,29 +1,20 @@
-# Blueprint Render : coursesadeux.fr renvoie vers l'app publiée sur claude.ai.
-#
-# L'app et ses données vivent dans l'artefact Claude (voir src/store.js : hors
-# claude.ai, la base partagée n'existe pas). Ce site ne sert donc qu'à donner
-# une adresse simple à retenir ; il n'y a rien à construire.
-#
-# Le fragment `#l-<id>` (lien direct vers une liste) est conservé par le
-# navigateur lors de la redirection : coursesadeux.fr/#l-abc ouvre la liste abc.
-#
-# Si l'adresse de l'artefact change, la modifier ici ET dans
-# deploy/redirect/index.html (repli quand la règle n'est pas appliquée).
+# Blueprint Render : l'app est construite depuis ce dépôt et servie en site statique.
 services:
   - type: web
     runtime: static
-    name: coursesadeux
+    name: courseadeux
     branch: main
-    buildCommand: echo "Redirection seule, rien à construire"
-    staticPublishPath: deploy/redirect
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
     domains:
       - coursesadeux.fr
       - www.coursesadeux.fr
-    routes:
-      - type: redirect
-        source: /*
-        destination: https://claude.ai/artifact/ACW11G2wDQUXPDyntXbLf4
     headers:
-      - path: /*
+      # index.html change à chaque build (noms des fichiers d'assets) : jamais en cache.
+      - path: /index.html
         name: Cache-Control
         value: no-cache
+      # Les fichiers d'assets portent une empreinte dans leur nom : cache long.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

@@ -45,23 +45,22 @@ les chemins doivent donc rester relatifs.
 
 ## Déploiement
 
-L'app est publiée comme artefact Claude : c'est lui qui héberge la page **et** les données
-(hors claude.ai, `src/store.js` n'a pas de base partagée et l'app refuse de démarrer).
-
-Le domaine **coursesadeux.fr** est servi par Render (blueprint `render.yaml`) et se contente de
-rediriger vers l'artefact. Le fragment `#l-<id>` est conservé : `coursesadeux.fr/#l-abc` ouvre
-directement la liste `abc`.
+L'app est construite depuis ce dépôt et servie par Render en site statique (blueprint
+`render.yaml`) : `npm ci && npm run build`, puis publication de `dist/`. Chaque push sur `main`
+redéploie. Adresse Render : https://courseadeux.onrender.com, domaine : **coursesadeux.fr**.
 
 Mise en place, une seule fois :
 
 1. Sur Render : **New → Blueprint**, choisir ce dépôt. Render lit `render.yaml` et crée le site
-   statique `coursesadeux`.
+   statique `courseadeux`. Un service créé à la main doit reprendre les mêmes réglages :
+   Build Command `npm ci && npm run build`, Publish Directory `dist`.
 2. Chez le registrar de `coursesadeux.fr`, ajouter les enregistrements DNS que Render affiche dans
    **Settings → Custom Domains** (en général un `A` pour l'apex et un `CNAME` pour `www`).
 3. Attendre la vérification du domaine et le certificat HTTPS, émis automatiquement par Render.
 
-Si l'adresse de l'artefact change, la mettre à jour dans `render.yaml` et dans
-`deploy/redirect/index.html`.
+> **Limite actuelle** : les données passent par la base de l'artefact Claude (`src/store.js`).
+> Hors claude.ai, elle n'existe pas et l'app affiche « La liste n'est pas joignable ici ».
+> Pour fonctionner sur Render, l'app a besoin de son propre backend de données.
 
 ## Structure
 
