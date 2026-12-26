@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import App from './App.jsx'
 import Lists from './Lists.jsx'
 import { Icon, Logo } from './icons.jsx'
+import InstallHint from './InstallHint.jsx'
 import { parseHash, toList } from './lists.js'
 import Notifications from './Notifications.jsx'
 import { announce, diffLists } from './notify.js'
@@ -61,6 +62,7 @@ export default function Shell({ store, initial, onLock }) {
     <>
       <Lists store={store} lists={lists} status={status} onOpen={open} onLock={onLock} />
       <Notifications />
+      <InstallHint />
     </>
   )
 }

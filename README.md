@@ -13,6 +13,9 @@ Petite app React servie par un serveur Node sur Render, avec une base SQLite sur
 - **Commentaires** sur chaque produit, et **fil de messages** commun à toutes les listes.
 - **Notifications** : un bandeau signale ce que l'autre personne vient de changer, et une pastille
   « nouveau » marque les listes pas encore ouvertes.
+- **Installable comme une app** : sur iPhone, Safari → Partager → « Sur l'écran d'accueil »
+  (un bandeau l'explique) ; sur Android, Chrome propose l'installation. L'app s'ouvre alors en
+  plein écran, avec son icône.
 - **Écran à code** : l'accès est protégé par un code (dérivé avec PBKDF2) que seul le propriétaire
   définit.
 
@@ -103,6 +106,8 @@ disques (restauration depuis **Disks** dans le service).
 | `src/App.jsx` | Une liste : produits, raccourcis, fiche produit, commentaires |
 | `src/Messages.jsx`, `src/Thread.jsx` | Fil de messages commun |
 | `src/notify.js`, `src/Notifications.jsx` | Bandeaux de notification et pastilles |
+| `src/InstallHint.jsx`, `src/pwa.css` | Bandeau d'installation iPhone, marges de l'encoche |
+| `public/` | Manifeste, icônes de l'app et favicon |
 | `src/catalog.js` | Magasins et raccourcis |
 | `src/lists.js` | Statuts et lien d'une liste |
 | `src/store.js` | Choix du stockage et stockages artefact / `localStorage` |

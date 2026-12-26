@@ -1,0 +1,48 @@
+/* App installée sur l'écran d'accueil (iPhone : barre d'état translucide).
+   Le contenu passe sous la barre d'état et l'encoche : on décale ce qui est en haut. */
+.bar {
+  box-sizing: content-box;
+  padding-top: env(safe-area-inset-top);
+}
+.lock:not(:has(> .bar)),
+.splash {
+  padding-top: max(24px, env(safe-area-inset-top));
+}
+
+/* Bandeau « Installez Nos courses » (iPhone, Safari). */
+.install {
+  position: fixed;
+  z-index: 40;
+  left: 12px;
+  right: 12px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 10px 12px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgb(40 10 0 / 0.28);
+  font-size: 15px;
+  line-height: 1.35;
+  animation: install-in 0.35s ease-out;
+}
+.install p { flex: 1; margin: 0; }
+.install em { font-style: normal; font-weight: 600; }
+.install-share { vertical-align: -3px; color: #0a84ff; }
+.install-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+}
+@keyframes install-in { from { transform: translateY(16px); opacity: 0; } }
