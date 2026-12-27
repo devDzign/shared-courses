@@ -33,3 +33,21 @@ export function useNames(store, ids, me) {
   }, [store, key])
   return names
 }
+
+// Prénom de la personne connectée, pour « Bonjour <prénom> » ('' si inconnu).
+export function useMyName(store) {
+  const me = useMe(store)
+  const [name, setName] = useState('')
+  useEffect(() => {
+    let alive = true
+    const ask = store.myName ? store.myName() : me ? store.names([me]).then((n) => n?.[me] ?? '') : null
+    ask?.then(
+      (n) => alive && setName(String(n ?? '').trim().split(/\s+/)[0] ?? ''),
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [store, me])
+  return name
+}

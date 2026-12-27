@@ -2,10 +2,11 @@
 import { fileURLToPath } from 'node:url'
 import { createApp } from './app.js'
 import { openDb } from './db.js'
+import { createPusher } from './push.js'
 
 const db = openDb()
 const distDir = fileURLToPath(new URL('../dist', import.meta.url))
-const app = createApp({ db, distDir, secureCookie: process.env.NODE_ENV === 'production' })
+const app = createApp({ db, distDir, secureCookie: process.env.NODE_ENV === 'production', push: createPusher(db) })
 const port = Number(process.env.PORT) || 3000
 
 const server = app.listen(port, () => console.log(`Nos courses : http://localhost:${port}`))

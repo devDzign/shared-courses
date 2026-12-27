@@ -85,6 +85,12 @@ export function diffItems(prev, next, me, listId, onLine) {
       if (it.by !== me) lines.push({ by: it.by, text: `a ajouté ${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`, item: it })
       continue
     }
+    // Mis dans le caddie par l'autre : l'article reste, avec `boughtAt`.
+    if (!old.boughtAt && it.boughtAt) {
+      if (it.boughtBy && it.boughtBy !== me) lines.push({ by: it.boughtBy, text: `a mis ${it.name} dans le caddie`, item: it })
+      continue
+    }
+    if (it.boughtAt) continue
     if (it.by !== me && it.qty !== old.qty) lines.push({ by: it.by, text: `${it.name} : ×${it.qty}`, item: it })
     if (it.by !== me && it.store !== old.store) {
       lines.push({
@@ -100,7 +106,7 @@ export function diffItems(prev, next, me, listId, onLine) {
   }
   for (const old of prev) {
     if (!after.has(old.id) && !isMine(`${listId}/${old.id}`)) {
-      lines.push({ by: '', text: `${old.name} est dans le caddie`, item: old })
+      lines.push({ by: '', text: `${old.name} a été retiré de la liste`, item: old })
     }
   }
   lines.forEach(onLine)

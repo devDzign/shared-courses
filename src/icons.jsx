@@ -409,6 +409,34 @@ const LINE = {
   plus: <path d="M12 5v14M5 12h14" />,
   play: <path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.9-6.2a.8.8 0 0 0 0-1.4L9.2 5.1a.8.8 0 0 0-1.2.7z" />,
   minus: <path d="M5 12h14" />,
+  left: <path d="M15 5.5L8.5 12l6.5 6.5" />,
+  down: <path d="M6.5 9.5l5.5 5.5 5.5-5.5" />,
+  share: (
+    <>
+      <path d="M12 3.5v11M8 7.5l4-4 4 4" />
+      <path d="M8.5 10.5H7A2 2 0 0 0 5 12.5v6A2 2 0 0 0 7 20.5h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1.5" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5.5" cy="12" r="1.2" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+      <circle cx="18.5" cy="12" r="1.2" fill="currentColor" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7" />
+      <circle cx="12" cy="17.2" r="0.6" fill="currentColor" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4.5 6.5h15M9.5 6.5V4.5h5v2" />
+      <path d="M6.5 6.5l1 13h9l1-13" />
+    </>
+  ),
   back: (
     <>
       <path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z" />

@@ -6,6 +6,8 @@
 //   tapé le bon code. Changer le code oblige les autres à le retaper.
 // - Le temps réel passe par Server-Sent Events (/api/events) : le serveur
 //   annonce quelle collection a changé, l'appareil la relit.
+// - Notifications sur le téléphone (Web Push, `push`) pour l'important : un
+//   message, une liste créée, une liste validée ou faite. Jamais à l'auteur.
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -44,7 +46,7 @@ function readCookie(req, name) {
   return null
 }
 
-export function createApp({ db, distDir, secureCookie = false, now = () => Date.now() }) {
+export function createApp({ db, distDir, secureCookie = false, now = () => Date.now(), push = null }) {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', 1)
@@ -69,6 +71,13 @@ export function createApp({ db, distDir, secureCookie = false, now = () => Date.
     putDoc: db.prepare(`insert into docs (path, collection, data, updated_at) values (?, ?, ?, ?)
       on conflict (path) do update set data = excluded.data, updated_at = excluded.updated_at`),
     delDoc: db.prepare('delete from docs where path = ?'),
+    putSub: db.prepare(`insert into push_subs (endpoint, uid, p256dh, auth, created_at) values (?, ?, ?, ?, ?)
+      on conflict (endpoint) do update set uid = excluded.uid, p256dh = excluded.p256dh, auth = excluded.auth`),
+    delSub: db.prepare('delete from push_subs where endpoint = ?'),
+    delMySub: db.prepare('delete from push_subs where endpoint = ? and uid = ?'),
+    subsExcept: db.prepare(`select s.endpoint, s.p256dh, s.auth from push_subs s
+      join devices d on d.uid = s.uid
+      where s.uid <> ? and d.member_version = (select version from lock where id = 1)`),
   }
 
   const lockRow = () => q.lock.get() ?? null
@@ -94,6 +103,45 @@ export function createApp({ db, distDir, secureCookie = false, now = () => Date.
     for (const c of clients) c.res.write(': ping\n\n')
   }, 25000)
   heartbeat.unref?.()
+
+  // ------------------------------------------------------------ notifications
+  // Envoyées sans attendre : une notification perdue ne bloque pas l'écriture.
+  function notifyOthers(author, payload) {
+    if (!push) return
+    for (const s of q.subsExcept.all(author.uid)) {
+      const sub = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }
+      Promise.resolve()
+        .then(() => push.send(sub, payload))
+        .catch((e) => {
+          if (e?.statusCode === 404 || e?.statusCode === 410) q.delSub.run(s.endpoint)
+          else console.error('push', e?.statusCode ?? e?.message)
+        })
+    }
+  }
+  const who = (device) => device.name || 'L’autre personne'
+  const clip = (s, n) => (String(s ?? '').length > n ? `${String(s).slice(0, n - 1)}…` : String(s ?? ''))
+  const euros = (c) => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
+
+  // Ce qui vaut une notification : message, liste créée, validée ou faite.
+  function announceWrite(device, path, before, after) {
+    if (path.startsWith('messages/') && !before && typeof after.text === 'string') {
+      notifyOthers(device, { title: `Message de ${who(device)}`, body: clip(after.text, 180), url: './', tag: 'messages' })
+      return
+    }
+    if (!/^lists\/[^/]+$/.test(path)) return
+    const id = idOf(path)
+    const name = clip(after.name || 'une liste', 60)
+    const url = `./#l-${id}`
+    if (!before) {
+      notifyOthers(device, { title: 'Nouvelle liste', body: `${who(device)} a créé « ${name} »`, url, tag: `list-${id}` })
+    } else if (before.status !== after.status && (after.status === 'validee' || after.status === 'faite')) {
+      const body =
+        after.status === 'validee'
+          ? `${who(device)} a validé « ${name} »`
+          : `${who(device)} a fini « ${name} »${Number.isInteger(after.paid) && after.paid > 0 ? ` · ${euros(after.paid)}` : ''}`
+      notifyOthers(device, { title: after.status === 'validee' ? 'Liste validée' : 'Courses faites', body, url, tag: `list-${id}` })
+    }
+  }
 
   // ------------------------------------------------------------ API
   const api = express.Router()
@@ -196,6 +244,9 @@ export function createApp({ db, distDir, secureCookie = false, now = () => Date.
     res.json({ version: l.version })
   })
 
+  // Clé publique VAPID (null : notifications désactivées sur ce serveur).
+  api.get('/push/key', (req, res) => res.json({ key: push?.publicKey ?? null }))
+
   api.put('/name', (req, res) => {
     const name = typeof req.body?.name === 'string' ? req.body.name.replace(/\s+/g, ' ').trim().slice(0, 30) : ''
     if (!name) return res.status(400).json({ error: 'invalid' })
@@ -205,6 +256,27 @@ export function createApp({ db, distDir, secureCookie = false, now = () => Date.
 
   // Au-delà : réservé aux appareils qui ont tapé le code courant.
   api.use((req, res, next) => (isMember(req.device) ? next() : res.status(403).json({ error: 'locked' })))
+
+  // S'abonner aux notifications (ou rafraîchir l'abonnement de ce navigateur).
+  api.post('/push', (req, res) => {
+    if (!push) return res.status(404).json({ error: 'disabled' })
+    const sub = req.body?.subscription
+    const ok =
+      isObj(sub) &&
+      typeof sub.endpoint === 'string' && /^https:\/\/[^\s]{1,1000}$/.test(sub.endpoint) &&
+      isObj(sub.keys) &&
+      typeof sub.keys.p256dh === 'string' && sub.keys.p256dh.length <= 200 && sub.keys.p256dh.length > 10 &&
+      typeof sub.keys.auth === 'string' && sub.keys.auth.length <= 100 && sub.keys.auth.length > 4
+    if (!ok) return res.status(400).json({ error: 'invalid' })
+    q.putSub.run(sub.endpoint, req.device.uid, sub.keys.p256dh, sub.keys.auth, now())
+    res.json({ ok: true })
+  })
+  api.delete('/push', (req, res) => {
+    const endpoint = req.body?.endpoint
+    if (typeof endpoint !== 'string') return res.status(400).json({ error: 'invalid' })
+    q.delMySub.run(endpoint, req.device.uid)
+    res.json({ ok: true })
+  })
 
   api.get('/names', (req, res) => {
     const ids = String(req.query.ids ?? '').split(',').filter(Boolean).slice(0, 50)
@@ -226,8 +298,10 @@ export function createApp({ db, distDir, secureCookie = false, now = () => Date.
     const { path, data } = req.body ?? {}
     if (!checkPath(path) || !isObj(data)) return res.status(400).json({ error: 'invalid' })
     if (tooBig(data)) return res.status(413).json({ error: 'quota' })
+    const prev = q.doc.get(path)
     q.putDoc.run(path, colOf(path), JSON.stringify(data), now())
     broadcast('change', { collection: colOf(path) }, true)
+    announceWrite(req.device, path, prev ? JSON.parse(prev.data) : null, data)
     res.json({ ok: true })
   })
 
@@ -236,10 +310,12 @@ export function createApp({ db, distDir, secureCookie = false, now = () => Date.
     if (!checkPath(path) || !isObj(patch)) return res.status(400).json({ error: 'invalid' })
     const row = q.doc.get(path)
     if (!row) return res.status(404).json({ error: 'absent' })
-    const data = merge(JSON.parse(row.data), patch)
+    const before = JSON.parse(row.data)
+    const data = merge(before, patch)
     if (tooBig(data)) return res.status(413).json({ error: 'quota' })
     q.putDoc.run(path, colOf(path), JSON.stringify(data), now())
     broadcast('change', { collection: colOf(path) }, true)
+    announceWrite(req.device, path, before, data)
     res.json({ ok: true })
   })
 

@@ -12,7 +12,7 @@ const isIos = () =>
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) // iPad en mode bureau
 const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
 
-export default function InstallHint() {
+export default function InstallHint({ onShow }) {
   const [hidden, setHidden] = useState(() => loadPref(KEY, '') === '1')
   if (hidden || window.claude || !isIos() || isInstalled()) return null
 
@@ -28,6 +28,14 @@ export default function InstallHint() {
         <strong>Installez Nos courses</strong>
         <br />
         Touchez <ShareIcon /> <em>Partager</em>, puis <em>Sur l’écran d’accueil</em>.
+        {onShow && (
+          <>
+            {' '}
+            <button type="button" className="install-show" onClick={onShow}>
+              Voir comment
+            </button>
+          </>
+        )}
       </p>
       <button type="button" className="install-close" onClick={dismiss} aria-label="Plus tard">
         <Icon name="close" size={18} stroke={2.6} />

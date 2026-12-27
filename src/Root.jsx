@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import Intro, { INTRO_KEY } from './Intro.jsx'
 import Lock from './Lock.jsx'
 import { Icon, Logo } from './icons.jsx'
+import { loadPref, savePref } from './lists.js'
 import { forget, readLock, remember, remembered } from './lock.js'
 import Shell from './Shell.jsx'
 import { connect } from './store.js'
@@ -12,7 +14,8 @@ const FAILURES = {
   claude: 'La liste n’est pas joignable ici : ouvrez-la depuis claude.ai, en étant connecté·e.',
 }
 
-// Porte d'entrée : connexion à la base, puis code, puis la liste.
+// Porte d'entrée : présentation (une fois par appareil), connexion à la base,
+// puis code, prénom et les listes.
 export default function Root({ initial }) {
   const [store, setStore] = useState(undefined) // undefined : connexion ; { failed } : indisponible
   const [lock, setLock] = useState(undefined) // undefined : inconnu ; null : pas encore de code
@@ -20,6 +23,8 @@ export default function Root({ initial }) {
   const [unlocked, setUnlocked] = useState(() => remembered())
   const [slow, setSlow] = useState(false)
   const [name, setName] = useState(undefined) // undefined : inconnu ; '' : à demander
+  // false : pas de présentation ; true : depuis le début ; 'install' : la scène d'installation.
+  const [intro, setIntro] = useState(() => loadPref(INTRO_KEY, '') !== '1')
 
   useEffect(() => {
     let alive = true
@@ -50,43 +55,62 @@ export default function Root({ initial }) {
     }
   }, [store])
 
-  const reason = store?.failed
-  if (reason) {
-    return <Splash bad text={FAILURES[reason] ?? FAILURES.server} />
-  }
-  if (store === undefined || lock === undefined) {
-    return <Splash text={slow ? 'La liste met du temps à répondre…' : 'Ouverture de la liste…'} />
-  }
+  const screen = pickScreen()
+  // Rouverte depuis l'accueil, la présentation se pose par-dessus les listes ;
+  // à la première ouverture, elle passe avant tout (le code, le prénom).
+  const replay = screen.type === Shell
+  const ready = Boolean(unlocked) && (lock === undefined || lock?.hash === unlocked)
+  return (
+    <>
+      {(!intro || replay) && screen}
+      {intro && (
+        <Intro
+          start={typeof intro === 'string' ? intro : undefined}
+          finish={replay || ready ? 'C’est parti' : 'Entrer le code'}
+          onDone={() => {
+            savePref(INTRO_KEY, '1')
+            setIntro(false)
+          }}
+        />
+      )}
+    </>
+  )
 
-  const open = lock !== null && unlocked === lock.hash
-  if (!open) {
+  function pickScreen() {
+    const reason = store?.failed
+    if (reason) return <Splash bad text={FAILURES[reason] ?? FAILURES.server} />
+    if (store === undefined || lock === undefined) {
+      return <Splash text={slow ? 'La liste met du temps à répondre…' : 'Ouverture de la liste…'} />
+    }
+    const open = lock !== null && unlocked === lock.hash
+    if (!open) {
+      return (
+        <Lock
+          lock={lock}
+          owner={owner}
+          store={store}
+          onUnlock={(hash) => {
+            remember(hash)
+            setUnlocked(hash)
+          }}
+        />
+      )
+    }
+    // Site autonome : chaque appareil donne son prénom une fois, pour signer ses
+    // messages et ses changements auprès de l'autre.
+    if (store.myName && name !== 'ok') return <AskName store={store} known={name} onKnown={setName} />
     return (
-      <Lock
-        lock={lock}
-        owner={owner}
+      <Shell
         store={store}
-        onUnlock={(hash) => {
-          remember(hash)
-          setUnlocked(hash)
+        initial={initial}
+        onLock={() => {
+          forget()
+          setUnlocked(null)
         }}
+        onHelp={(scene) => setIntro(typeof scene === 'string' ? scene : true)}
       />
     )
   }
-  // Site autonome : chaque appareil donne son prénom une fois, pour signer ses
-  // messages et ses changements auprès de l'autre.
-  if (store.myName && name !== 'ok') {
-    return <AskName store={store} known={name} onKnown={setName} />
-  }
-  return (
-    <Shell
-      store={store}
-      initial={initial}
-      onLock={() => {
-        forget()
-        setUnlocked(null)
-      }}
-    />
-  )
 }
 
 function Splash({ text, bad }) {
@@ -137,7 +161,7 @@ function AskName({ store, known, onKnown }) {
         <Logo size={64} animated />
         <h1>Votre prénom</h1>
         <p className="lock-sub">Il signe vos messages et vos changements auprès de l’autre personne.</p>
-        <form className="add" onSubmit={save} style={{ width: '100%' }}>
+        <form className="add" onSubmit={save}>
           <label className="sr" htmlFor="my-name">
             Votre prénom
           </label>

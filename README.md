@@ -5,14 +5,23 @@ Petite app React servie par un serveur Node sur Render, avec une base SQLite sur
 
 ## Fonctionnalités
 
+- **Présentation animée** à la première ouverture : un spot d'une vingtaine de secondes, sans
+  fichier vidéo, qui montre l'app à deux et comment l'installer. Le bouton « ? » le relance.
 - **Plusieurs listes**, chacune avec un nom, une date et un statut : *à valider*, *validée*, *faite*.
   On peut filtrer l'accueil par statut et copier le lien direct d'une liste.
 - **Produits** : ajout libre ou par raccourcis (fruits et légumes, frais, épicerie…), quantité,
-  magasin (Carrefour, Picard, H Market, Boucherie ou « peu importe »). Un produit acheté disparaît
-  de la liste. Ajouter deux fois le même produit augmente sa quantité au lieu de créer un doublon.
+  magasin (Carrefour, Picard, H Market, Boucherie ou « peu importe »). Un produit coché passe dans
+  « Dans le caddie », barré, et peut être remis dans la liste. Ajouter deux fois le même produit
+  augmente sa quantité au lieu de créer un doublon.
+- **Total payé** : le montant du ticket de caisse, noté sur la liste (proposé quand on la passe en
+  « Courses faites ») et affiché sur l'accueil.
 - **Commentaires** sur chaque produit, et **fil de messages** commun à toutes les listes.
 - **Notifications** : un bandeau signale ce que l'autre personne vient de changer, et une pastille
   « nouveau » marque les listes pas encore ouvertes.
+- **Notifications sur le téléphone** (Web Push), même l'app fermée, pour l'important seulement : un
+  message, une liste créée, validée ou faite. On les active depuis l'accueil. Sur iPhone, il faut
+  iOS 16.4 ou plus et l'app installée sur l'écran d'accueil.
+- **Style clair et épuré**, mode sombre automatique.
 - **Installable comme une app** : sur iPhone, Safari → Partager → « Sur l'écran d'accueil »
   (un bandeau l'explique) ; sur Android, Chrome propose l'installation. L'app s'ouvre alors en
   plein écran, avec son icône.
@@ -91,6 +100,14 @@ GitHub : **Releases → Draft a new release**, tag `vX.Y.Z` sur `main`, **Publis
 - Le premier appareil qui choisit le code en est le propriétaire ; lui seul peut le changer, et
   un nouveau code oblige les autres appareils à le retaper.
 
+### Notifications (Web Push)
+
+Rien à configurer : au premier démarrage, le serveur génère ses clés VAPID et les garde dans la
+base (table `settings`). Pour les fixer soi-même (elles survivent alors à une base vide), définir
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (générées par `npx web-push generate-vapid-keys`) et,
+au besoin, `VAPID_SUBJECT` (l'adresse du site par défaut). Si les clés changent, les téléphones
+se réabonnent d'eux-mêmes à leur prochaine ouverture.
+
 ### Sauvegarde
 
 La base est le fichier `/var/data/courses.sqlite`. Render prend un instantané quotidien des
@@ -100,10 +117,13 @@ disques (restauration depuis **Disks** dans le service).
 
 | Fichier | Rôle |
 |---------|------|
-| `src/Root.jsx` | Connexion, écran à code (`Lock.jsx`, `lock.js`), puis l'app |
+| `src/Root.jsx` | Présentation, connexion, écran à code (`Lock.jsx`, `lock.js`), prénom, puis l'app |
+| `src/Intro.jsx` | Spot de présentation animé (scènes en CSS et SVG) |
+| `src/Sheet.jsx`, `src/Sync.jsx` | Panneau du bas commun, état de la synchronisation |
+| `src/push.js`, `src/PushHint.jsx`, `public/sw.js` | Notifications sur le téléphone (abonnement, service worker) |
 | `src/Shell.jsx` | Routage par `#l-<id>` : accueil des listes ou une liste |
-| `src/Lists.jsx` | Accueil : créer une liste, filtrer par statut |
-| `src/App.jsx` | Une liste : produits, raccourcis, fiche produit, commentaires |
+| `src/Lists.jsx` | Accueil « Mes listes » : filtres, dernière activité, création |
+| `src/App.jsx` | Une liste : produits, caddie, total payé, raccourcis, fiche produit |
 | `src/Messages.jsx`, `src/Thread.jsx` | Fil de messages commun |
 | `src/notify.js`, `src/Notifications.jsx` | Bandeaux de notification et pastilles |
 | `src/InstallHint.jsx`, `src/pwa.css` | Bandeau d'installation iPhone, marges de l'encoche |
@@ -114,14 +134,15 @@ disques (restauration depuis **Disks** dans le service).
 | `src/remote.js` | Client de l'API du serveur (données, temps réel, code d'accès, prénoms) |
 | `server/app.js` | API, sessions, code d'accès, temps réel, service du site |
 | `server/db.js` | Base SQLite et tables |
-| `test/server.test.js` | Tests de l'API (`npm test`) |
+| `server/push.js` | Envoi des notifications (clés VAPID, `web-push`) |
+| `test/server.test.js`, `test/push.test.js` | Tests de l'API et des notifications (`npm test`) |
 
 ## Modèle de données
 
 | Chemin | Contenu |
 |--------|---------|
-| `lists/<id>` | `{ name, createdAt, status, statusAt, by }` |
-| `lists/<id>/items/<produit>` | `{ name, store, qty, addedAt, by, notes }` |
+| `lists/<id>` | `{ name, createdAt, status, statusAt, by, paid, paidBy, paidAt }` (`paid` en centimes) |
+| `lists/<id>/items/<produit>` | `{ name, store, qty, addedAt, by, notes, boughtAt, boughtBy }` (acheté : `boughtAt` > 0) |
 | `messages/<id>` | `{ text, by, at }`, les 60 derniers sont gardés |
 | `config/lock` | `{ salt, hash, len }`, écrit par le propriétaire seul |
 

@@ -69,6 +69,9 @@ export function toItem(raw) {
     qty: Number.isFinite(raw.qty) && raw.qty > 0 ? Math.min(Math.floor(raw.qty), 99) : 1,
     addedAt: Number.isFinite(raw.addedAt) ? raw.addedAt : 0,
     by: typeof raw.by === 'string' ? raw.by : '',
+    // Acheté : l'article reste dans la liste, dans « Dans le caddie ».
+    boughtAt: Number.isFinite(raw.boughtAt) && raw.boughtAt > 0 ? raw.boughtAt : 0,
+    boughtBy: typeof raw.boughtBy === 'string' ? raw.boughtBy : '',
     notes,
   }
 }

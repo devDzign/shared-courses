@@ -7,9 +7,10 @@ import { parseHash, toList } from './lists.js'
 import Notifications from './Notifications.jsx'
 import { announce, diffLists } from './notify.js'
 import { useMe } from './people.js'
+import { refreshPush } from './push.js'
 
 // Une fois déverrouillé : l'accueil des listes, ou une liste (`#l-<id>`).
-export default function Shell({ store, initial, onLock }) {
+export default function Shell({ store, initial, onLock, onHelp }) {
   const [lists, setLists] = useState(null) // null : pas encore reçues
   const [status, setStatus] = useState('connexion')
   const [route, setRoute] = useState(parseHash)
@@ -29,6 +30,9 @@ export default function Shell({ store, initial, onLock }) {
       }, setStatus),
     [store],
   )
+  // Notifications déjà autorisées : on renvoie l'abonnement au serveur.
+  useEffect(() => refreshPush(store), [store])
+
   useEffect(() => {
     const onHash = () => setRoute(parseHash())
     window.addEventListener('hashchange', onHash)
@@ -60,9 +64,9 @@ export default function Shell({ store, initial, onLock }) {
   }
   return (
     <>
-      <Lists store={store} lists={lists} status={status} onOpen={open} onLock={onLock} />
+      <Lists store={store} lists={lists} status={status} onOpen={open} onLock={onLock} onHelp={onHelp} />
       <Notifications />
-      <InstallHint />
+      <InstallHint onShow={() => onHelp?.('install')} />
     </>
   )
 }
@@ -73,8 +77,8 @@ function Gone({ onBack }) {
     <div className="splash">
       <Logo size={72} />
       <p>Cette liste n’existe plus : elle a peut-être été supprimée.</p>
-      <button type="button" className="done-btn" onClick={onBack}>
-        <Icon name="back" size={20} stroke={2.6} />
+      <button type="button" className="btn primary" onClick={onBack}>
+        <Icon name="left" size={20} stroke={2.6} />
         Voir toutes les listes
       </button>
     </div>

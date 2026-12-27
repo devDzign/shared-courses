@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Icon } from './icons.jsx'
+import Sheet from './Sheet.jsx'
 
 function when(at) {
   if (!at) return ''
@@ -43,19 +44,6 @@ export default function Thread({
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
   }, [notes.length])
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  useEffect(() => {
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
-  }, [])
-
   const send = (text) => {
     const t = String(text).replace(/\s+/g, ' ').trim().slice(0, 300)
     if (t) onSend(t)
@@ -69,18 +57,7 @@ export default function Thread({
   }
 
   return (
-    <div className="sheet-wrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-        <header className="sheet-head">
-          {icon}
-          <div className="sheet-titles">
-            <h2 id="sheet-title">{title}</h2>
-            {subtitle && <p>{subtitle}</p>}
-          </div>
-          <button type="button" className="x" onClick={onClose} aria-label="Fermer">
-            <Icon name="close" />
-          </button>
-        </header>
+    <Sheet title={title} subtitle={subtitle} icon={icon} onClose={onClose}>
         {extra}
 
         <div className="thread">
@@ -132,7 +109,6 @@ export default function Thread({
             </form>
           </>
         )}
-      </section>
-    </div>
+    </Sheet>
   )
 }

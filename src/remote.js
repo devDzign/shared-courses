@@ -178,5 +178,10 @@ export async function remoteStore() {
       await call('PUT', '/api/name', { name })
       session = { ...session, name }
     },
+
+    // Notifications sur le téléphone (Web Push).
+    pushKey: async () => (await call('GET', '/api/push/key')).key,
+    pushSubscribe: (subscription) => call('POST', '/api/push', { subscription }),
+    pushUnsubscribe: (endpoint) => call('DELETE', '/api/push', { endpoint }),
   }
 }

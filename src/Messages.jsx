@@ -19,8 +19,10 @@ function toMessage(raw) {
   }
 }
 
-// Carte « Messages » et son fil : des mots entre vous deux, communs à toutes les listes.
-export default function Messages({ store, readOnly }) {
+// Bouton « Messages » et son fil : des mots entre vous deux, communs à toutes
+// les listes. `variant` : « icon » (en-tête de l'accueil) ou « fab » (flottant,
+// dans une liste). Le nombre de messages non lus s'y affiche.
+export default function Messages({ store, readOnly, variant = 'fab' }) {
   const [messages, setMessages] = useState([])
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
@@ -88,23 +90,22 @@ export default function Messages({ store, readOnly }) {
   }, [])
 
   const unread = messages.filter((m) => m.at > seenAt && (!me || m.by !== me)).length
-  const last = messages[messages.length - 1]
+  const label = unread ? `Messages, ${unread} non lu${unread > 1 ? 's' : ''}` : 'Messages'
 
   return (
     <>
-      <button type="button" className="msg-card" onClick={() => setOpen(true)}>
-        <span className="msg-ico">
-          <Icon name="bubble" size={24} stroke={2} />
-          {unread > 0 && <b>{unread}</b>}
-        </span>
-        <span className="msg-text">
-          <strong>
-            Messages {unread > 0 && <em>{unread === 1 ? '1 nouveau' : `${unread} nouveaux`}</em>}
-          </strong>
-          <span>{last ? last.text : 'Un mot pour l’autre : « je passe chez Picard ce soir »'}</span>
-        </span>
-        <Icon name="chev" size={22} />
-      </button>
+      {variant === 'icon' ? (
+        <button type="button" className="ibtn" onClick={() => setOpen(true)} aria-label={label}>
+          <Icon name="bubble" size={22} stroke={2} />
+          {unread > 0 && <b aria-hidden="true">{unread}</b>}
+        </button>
+      ) : (
+        <button type="button" className="fab-msg" onClick={() => setOpen(true)} aria-label={label}>
+          <Icon name="bubble" size={20} stroke={2.2} />
+          Messages
+          {unread > 0 && <b aria-hidden="true">{unread}</b>}
+        </button>
+      )}
       {open && (
         <Thread
           title="Messages"

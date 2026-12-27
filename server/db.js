@@ -50,6 +50,21 @@ export function openDb(dir = process.env.DATA_DIR || './data') {
       updated_at integer not null
     );
     create index if not exists docs_collection on docs (collection);
+
+    -- Abonnements aux notifications (Web Push), un par navigateur.
+    create table if not exists push_subs (
+      endpoint text primary key,
+      uid text not null,
+      p256dh text not null,
+      auth text not null,
+      created_at integer not null
+    );
+
+    -- Réglages du serveur (clés VAPID générées au premier démarrage).
+    create table if not exists settings (
+      key text primary key,
+      value text not null
+    );
   `)
   return db
 }

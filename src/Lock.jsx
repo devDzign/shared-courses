@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Icon, Logo, Veg } from './icons.jsx'
+import { Icon, Logo } from './icons.jsx'
 import { hashCode, newSalt } from './lock.js'
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
@@ -157,17 +157,11 @@ export default function Lock({ lock, owner, store, onUnlock }) {
     <div className="lock">
       <claude-header className="bar">
         <span className="sync">
-          <Icon name="lock" size={15} stroke={2.4} />
+          <Icon name="lock" size={14} stroke={2.4} />
           Liste protégée
         </span>
+        <span className="spacer" />
       </claude-header>
-
-      <div className="lock-art" aria-hidden="true">
-        <Veg kind="tomate" size={88} className="v1" />
-        <Veg kind="carotte" size={96} className="v2" />
-        <Veg kind="courgette" size={92} className="v3" />
-        <Veg kind="oignon" size={70} className="v4" />
-      </div>
 
       <main className="lock-box">
         <Logo size={64} animated />
