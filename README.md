@@ -7,7 +7,7 @@ Petite app React servie par un serveur Node sur Render (offre gratuite), avec un
 
 - **Présentation animée** à la première ouverture : un spot d'une vingtaine de secondes, sans
   fichier vidéo, qui montre l'app à deux et comment l'installer. Le bouton « ? » le relance.
-- **Vidéo de promotion** de 20 s (`public/promo.mp4`, le spot enregistré au format téléphone) :
+- **Vidéo de promotion** de 20 s (`public/promo.mp4`, le spot enregistré au format téléphone, avec une musique originale) :
   le bouton « Partager la vidéo » de la fin du spot l'envoie par WhatsApp, Messages, etc.
 - **Plusieurs listes**, chacune avec un nom, une date et un statut : *à valider*, *validée*, *faite*.
   On peut filtrer l'accueil par statut et copier le lien direct d'une liste.

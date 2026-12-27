@@ -9,7 +9,7 @@ https://coursesadeux.onrender.com (dépôt `devDzign/shared-courses`).
   (`Lock.jsx`, PBKDF2, `lock.js`), prénom, puis `Shell.jsx`.
 - `Intro.jsx` : spot animé (~20 s, scènes CSS/SVG, sans vidéo), dont une scène « installer sur
   l'écran d'accueil » (masquée une fois installée). Le bouton « ? » le relance. À la fin,
-  « Partager la vidéo » envoie `public/promo.mp4` (le spot enregistré, 20 s, 780×1688).
+  « Partager la vidéo » envoie `public/promo.mp4` (le spot enregistré, 20 s, 780×1688, musique synthétisée sans droits).
 - `Shell.jsx` : routage par `#l-<id>` (accueil des listes ou une liste), notifications de listes.
 - `Lists.jsx` : accueil « Mes listes » (filtres, dernière activité, « + » pour créer, encart des
   notifications `PushHint.jsx`).
