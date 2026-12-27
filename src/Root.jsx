@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Intro, { INTRO_KEY } from './Intro.jsx'
+import PromoVideo from './PromoVideo.jsx'
 import Lock from './Lock.jsx'
 import { Icon, Logo } from './icons.jsx'
 import { loadPref, savePref } from './lists.js'
@@ -25,6 +26,8 @@ export default function Root({ initial }) {
   const [name, setName] = useState(undefined) // undefined : inconnu ; '' : à demander
   // false : pas de présentation ; true : depuis le début ; 'install' : la scène d'installation.
   const [intro, setIntro] = useState(() => loadPref(INTRO_KEY, '') !== '1')
+  // Vidéo de promotion au démarrage ; spot animé si elle ne se charge pas.
+  const [noVideo, setNoVideo] = useState(() => Boolean(window.claude))
 
   useEffect(() => {
     let alive = true
@@ -60,19 +63,19 @@ export default function Root({ initial }) {
   // à la première ouverture, elle passe avant tout (le code, le prénom).
   const replay = screen.type === Shell
   const ready = Boolean(unlocked) && (lock === undefined || lock?.hash === unlocked)
+  const finish = replay || ready ? 'C’est parti' : 'Entrer le code'
+  const endIntro = () => {
+    savePref(INTRO_KEY, '1')
+    setIntro(false)
+  }
   return (
     <>
       {(!intro || replay) && screen}
-      {intro && (
-        <Intro
-          start={typeof intro === 'string' ? intro : undefined}
-          finish={replay || ready ? 'C’est parti' : 'Entrer le code'}
-          onDone={() => {
-            savePref(INTRO_KEY, '1')
-            setIntro(false)
-          }}
-        />
-      )}
+      {intro && (intro === true && !noVideo ? (
+        <PromoVideo finish={finish} onDone={endIntro} onFail={() => setNoVideo(true)} />
+      ) : (
+        <Intro start={typeof intro === 'string' ? intro : undefined} finish={finish} onDone={endIntro} />
+      ))}
     </>
   )
 

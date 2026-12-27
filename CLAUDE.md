@@ -5,8 +5,11 @@ https://coursesadeux.onrender.com (dépôt `devDzign/shared-courses`).
 
 ## Fichiers (`src/`)
 
-- `Root.jsx` : présentation (`Intro.jsx`, une fois par appareil), connexion, écran à code
+- `Root.jsx` : vidéo de présentation (`PromoVideo.jsx`, une fois par appareil ; spot `Intro.jsx` si
+  elle ne se charge pas), connexion, écran à code
   (`Lock.jsx`, PBKDF2, `lock.js`), prénom, puis `Shell.jsx`.
+- `PromoVideo.jsx` : joue `public/promo.mp4` au démarrage et depuis « ? » (son si le navigateur
+  le permet, sinon muette avec un bouton « Son »), puis « Entrer le code », « Revoir », « Partager ».
 - `Intro.jsx` : spot animé (~20 s, scènes CSS/SVG, sans vidéo), dont une scène « installer sur
   l'écran d'accueil » (masquée une fois installée). Le bouton « ? » le relance. À la fin,
   « Partager la vidéo » envoie `public/promo.mp4` (le spot enregistré, 20 s, 780×1688, musique synthétisée sans droits).

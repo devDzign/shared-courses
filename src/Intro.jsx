@@ -25,7 +25,7 @@ const ALL = [
 
 // Vidéo de promotion (public/promo.mp4, le spot enregistré) : envoyée comme
 // fichier par la feuille de partage du téléphone, sinon ouverte dans un onglet.
-async function sharePromo() {
+export async function sharePromo() {
   try {
     const blob = await (await fetch('promo.mp4')).blob()
     const file = new File([blob], 'nos-courses.mp4', { type: 'video/mp4' })

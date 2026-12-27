@@ -5,10 +5,10 @@ Petite app React servie par un serveur Node sur Render (offre gratuite), avec un
 
 ## Fonctionnalités
 
-- **Présentation animée** à la première ouverture : un spot d'une vingtaine de secondes, sans
-  fichier vidéo, qui montre l'app à deux et comment l'installer. Le bouton « ? » le relance.
-- **Vidéo de promotion** de 20 s (`public/promo.mp4`, le spot enregistré au format téléphone, avec une musique originale) :
-  le bouton « Partager la vidéo » de la fin du spot l'envoie par WhatsApp, Messages, etc.
+- **Vidéo de présentation** de 20 s jouée à la première ouverture, avant le code
+  (`public/promo.mp4`, format téléphone, musique originale) : l'app à deux et comment l'installer.
+  Le bouton « ? » la relance ; à la fin, « Partager la vidéo » l'envoie par WhatsApp, Messages, etc.
+  Le lien « Voir comment » du bandeau d'installation ouvre le spot animé sur la scène d'installation.
 - **Plusieurs listes**, chacune avec un nom, une date et un statut : *à valider*, *validée*, *faite*.
   On peut filtrer l'accueil par statut et copier le lien direct d'une liste.
 - **Produits** : ajout libre ou par raccourcis (fruits et légumes, frais, épicerie…), quantité,
@@ -120,7 +120,8 @@ Render prend un instantané quotidien (restauration depuis **Disks** dans le ser
 | Fichier | Rôle |
 |---------|------|
 | `src/Root.jsx` | Présentation, connexion, écran à code (`Lock.jsx`, `lock.js`), prénom, puis l'app |
-| `src/Intro.jsx` | Spot de présentation animé (scènes en CSS et SVG) |
+| `src/PromoVideo.jsx` | Lecteur de la vidéo de présentation au démarrage |
+| `src/Intro.jsx` | Spot de présentation animé (scènes en CSS et SVG), partage de la vidéo |
 | `src/Sheet.jsx`, `src/Sync.jsx` | Panneau du bas commun, état de la synchronisation |
 | `src/push.js`, `src/PushHint.jsx`, `public/sw.js` | Notifications sur le téléphone (abonnement, service worker) |
 | `src/Shell.jsx` | Routage par `#l-<id>` : accueil des listes ou une liste |

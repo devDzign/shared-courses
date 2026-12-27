@@ -796,6 +796,21 @@ button.pill svg { margin-inline-start: -2px; opacity: 0.6; }
 .spot .intro-dots button.spot-nav { width: 40px; height: 40px; }
 .spot-share { display: inline-flex; align-items: center; gap: 8px; margin-top: -4px; padding: 8px 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; }
 .spot-share:active { background: var(--soft); }
+/* --- Vidéo de promotion au démarrage --- */
+/* Fond identique à celui de la vidéo : pas de bandes visibles, même en mode sombre. */
+.intro.promo { background: #fbf9f8; color: #1d1b19; color-scheme: light; }
+.promo-stage { position: absolute; inset: 0; display: grid; place-items: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.promo-stage video { width: 100%; height: 100%; object-fit: contain; background: #fbf9f8; }
+.promo-play { position: absolute; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 999px; background: rgb(29 27 25 / 0.72); color: #fff; pointer-events: none; }
+.promo-play svg { fill: currentColor; margin-left: 4px; }
+.promo-top { position: relative; display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px 0; }
+.promo-top .skip { display: inline-flex; align-items: center; gap: 6px; background: rgb(255 255 255 / 0.85); box-shadow: 0 1px 6px rgb(0 0 0 / 0.08); color: #1d1b19; }
+.promo-bar { position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 4px); height: 3px; border-radius: 3px; background: rgb(29 27 25 / 0.1); overflow: hidden; pointer-events: none; }
+.promo-bar i { display: block; height: 100%; background: #e0391d; transform-origin: left; transition: transform 0.25s linear; }
+.promo-foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 8px; max-width: 420px; margin: 0 auto; padding: 0 24px calc(env(safe-area-inset-bottom) + 18px); opacity: 0; transform: translateY(20px); pointer-events: none; transition: opacity 0.4s, transform 0.4s; }
+.promo-foot.on { opacity: 1; transform: none; pointer-events: auto; }
+.promo-links { display: flex; gap: 4px; }
+.promo-foot .spot-share { color: #6d6862; margin: 0; }
 .spot-count { min-width: 90px; text-align: center; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .scene-logo { display: grid; place-items: center; }
 .big-logo { display: grid; place-items: center; width: 170px; height: 170px; border-radius: 48px; background: var(--card); box-shadow: var(--float); animation: logo-in 0.7s cubic-bezier(0.3, 1.5, 0.5, 1); }
