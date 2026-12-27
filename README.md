@@ -1,7 +1,7 @@
 # Nos courses
 
 Listes de courses partagées à deux, en temps réel, pensées pour le téléphone.
-Petite app React servie par un serveur Node sur Render, avec une base SQLite sur disque persistant.
+Petite app React servie par un serveur Node sur Render (offre gratuite), avec une base SQLite.
 
 ## Fonctionnalités
 
@@ -32,10 +32,9 @@ Petite app React servie par un serveur Node sur Render, avec une base SQLite sur
 
 - React 19 et Vite 7 pour l'app.
 - Serveur Node 22 (Express) : sert le site et l'API, temps réel par Server-Sent Events.
-- Base SQLite intégrée à Node (`node:sqlite`, aucune dépendance native), sur le disque persistant
-  de Render.
-- Le même code tourne aussi en artefact Claude (base de l'artefact) et en local sans serveur
-  (`localStorage`) : `src/store.js` choisit le stockage, tous exposent la même interface.
+- Base SQLite intégrée à Node (`node:sqlite`, aucune dépendance native).
+- Le même code tourne aussi en local sans serveur (`localStorage`) : `src/store.js` choisit le
+  stockage, tous exposent la même interface.
 
 ## Démarrer en local
 
@@ -68,23 +67,23 @@ npm start          # sert dist/ et l'API sur http://localhost:3000
 ## Déploiement
 
 Render, service web `coursesadeux` décrit par `render.yaml` : `npm ci && npm run build`, puis
-`npm start`. La base SQLite vit sur un disque persistant de 1 Go monté sur `/var/data`.
+`npm start`. Offre gratuite, sans disque : la base SQLite (`./data/courses.sqlite`) est effacée à
+chaque redémarrage, mise en veille (après 15 minutes sans visite) ou déploiement. Il faut alors
+refaire le code d'accès et les listes.
 
-- Adresse : celle du service sur Render (`.onrender.com`), puis **coursesadeux.fr**.
+- Adresse : https://coursesadeux.onrender.com
 - **Une release GitHub publiée = une mise en ligne.** Render n'a pas d'auto-deploy : le workflow
   `.github/workflows/deploiement-release.yml` lance les tests, construit l'app, vérifie que le
   tag est la tête de `main`, puis appelle le Deploy Hook de Render.
-- Coût : offre Starter (7 $/mois, obligatoire pour un disque) + disque 1 Go (≈ 0,25 $/mois).
-  Avec un disque, Render coupe le service quelques secondes à chaque déploiement.
+- Coût : gratuit. Le premier accès après une mise en veille prend une trentaine de secondes.
+- Pour garder les données : passer sur l'offre Starter (7 $/mois) avec un disque de 1 Go
+  (≈ 0,25 $/mois) monté sur `/var/data`, et `DATA_DIR=/var/data` dans `render.yaml`.
 
 ### Mise en place, une seule fois
 
-1. Render : **New → Blueprint**, choisir ce dépôt, **Apply**. Le service, son disque et ses
-   variables (`NODE_ENV`, `DATA_DIR`) sont créés depuis `render.yaml`.
+1. Render : **New → Blueprint**, choisir ce dépôt, **Apply**. Le service et ses variables (`NODE_ENV`, `DATA_DIR`) sont créés depuis `render.yaml`.
 2. Render, dans le service : **Settings → Deploy Hook**, copier l'URL.
 3. GitHub, **Settings → Secrets and variables → Actions** : secret `RENDER_DEPLOY_HOOK`.
-4. Domaine : dans **Settings → Custom Domains**, Render affiche les enregistrements DNS à créer
-   chez le registrar pour `coursesadeux.fr` et `www.coursesadeux.fr`.
 
 ### Publier une version
 
@@ -106,12 +105,13 @@ Rien à configurer : au premier démarrage, le serveur génère ses clés VAPID 
 base (table `settings`). Pour les fixer soi-même (elles survivent alors à une base vide), définir
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (générées par `npx web-push generate-vapid-keys`) et,
 au besoin, `VAPID_SUBJECT` (l'adresse du site par défaut). Si les clés changent, les téléphones
-se réabonnent d'eux-mêmes à leur prochaine ouverture.
+se réabonnent d'eux-mêmes à leur prochaine ouverture. Sans disque, des clés fixées dans
+**Environment** évitent ce réabonnement après chaque redémarrage.
 
 ### Sauvegarde
 
-La base est le fichier `/var/data/courses.sqlite`. Render prend un instantané quotidien des
-disques (restauration depuis **Disks** dans le service).
+Aucune sur l'offre gratuite. Avec un disque, la base est le fichier `/var/data/courses.sqlite` et
+Render prend un instantané quotidien (restauration depuis **Disks** dans le service).
 
 ## Structure
 
@@ -130,7 +130,7 @@ disques (restauration depuis **Disks** dans le service).
 | `public/` | Manifeste, icônes de l'app et favicon |
 | `src/catalog.js` | Magasins et raccourcis |
 | `src/lists.js` | Statuts et lien d'une liste |
-| `src/store.js` | Choix du stockage et stockages artefact / `localStorage` |
+| `src/store.js` | Choix du stockage (serveur ou `localStorage`) |
 | `src/remote.js` | Client de l'API du serveur (données, temps réel, code d'accès, prénoms) |
 | `server/app.js` | API, sessions, code d'accès, temps réel, service du site |
 | `server/db.js` | Base SQLite et tables |
