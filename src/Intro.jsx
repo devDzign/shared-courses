@@ -23,6 +23,22 @@ const ALL = [
   { title: 'Nos courses, à deux.', text: 'Simple, partagé, en direct.', Scene: Closing, ms: 0 },
 ]
 
+// Vidéo de promotion (public/promo.mp4, le spot enregistré) : envoyée comme
+// fichier par la feuille de partage du téléphone, sinon ouverte dans un onglet.
+async function sharePromo() {
+  try {
+    const blob = await (await fetch('promo.mp4')).blob()
+    const file = new File([blob], 'nos-courses.mp4', { type: 'video/mp4' })
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Nos courses', text: 'Nos courses, la liste de courses à deux.' })
+      return
+    }
+  } catch (e) {
+    if (e?.name === 'AbortError') return
+  }
+  window.open('promo.mp4', '_blank', 'noopener')
+}
+
 // La scène d'installation ne sert ni dans l'app installée, ni dans claude.ai.
 const installed = () =>
   window.claude || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
@@ -124,9 +140,17 @@ export default function Intro({ finish, onDone, start }) {
           </button>
         </div>
         {last ? (
-          <button type="button" className="btn primary wide" onClick={onDone}>
-            {finish}
-          </button>
+          <>
+            <button type="button" className="btn primary wide" onClick={onDone}>
+              {finish}
+            </button>
+            {!window.claude && (
+              <button type="button" className="spot-share" onClick={sharePromo}>
+                <Icon name="share" size={16} stroke={2.2} />
+                Partager la vidéo (20 s)
+              </button>
+            )}
+          </>
         ) : (
           <button type="button" className="btn wide" onClick={() => setPaused((p) => !p)}>
             {paused ? 'Reprendre' : 'Pause'}
