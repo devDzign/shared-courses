@@ -68,6 +68,9 @@ button:disabled { cursor: default; opacity: 0.45; }
 .hero {
   position: relative;
   overflow: hidden;
+  /* clip, pas seulement hidden : les légumes décoratifs débordent, et un
+     conteneur hidden défile quand un bouton reçoit le focus (en-tête décalé). */
+  overflow: clip;
   background: var(--red);
   color: var(--on-red);
   padding: 20px 0 48px;
@@ -362,6 +365,7 @@ h1 { margin: 0; font-size: clamp(32px, 9vw, 46px); line-height: 1.05; font-weigh
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
+  overflow: clip; /* même raison que .hero */
   background: var(--red);
   color: var(--on-red);
 }
@@ -756,6 +760,9 @@ h1 { margin: 0; font-size: clamp(32px, 9vw, 46px); line-height: 1.05; font-weigh
   vertical-align: 1px;
 }
 .new {
+  display: inline-block;
+  white-space: nowrap;
+  overflow-wrap: normal;
   margin-inline-start: 8px;
   padding: 1px 7px;
   border-radius: 999px;
@@ -884,3 +891,65 @@ h1 { margin: 0; font-size: clamp(32px, 9vw, 46px); line-height: 1.05; font-weigh
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Accueil : « Voir comment ça marche », le film en direct sous l'en-tête */
+.howto-wrap { z-index: 1; margin-top: -26px; }
+.howto-wrap + .filter-card { margin-top: 12px; }
+.howto { border-radius: 22px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+.howto-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 74px;
+  padding: 14px 14px 14px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+}
+.howto-ico { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: var(--red); color: #fff; }
+.howto-text { flex: 1; display: grid; gap: 1px; }
+.howto-text strong { font-size: 17px; }
+.howto-text span { color: var(--muted); font-size: 15px; }
+.howto-head > svg:last-child { flex: none; color: var(--muted); transition: transform 0.2s; }
+.howto-head[aria-expanded='true'] > svg:last-child { transform: rotate(90deg); }
+.howto-body { padding: 0 10px 10px; }
+/* Le choix du film : le spot ou le tuto */
+.film-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 10px; padding: 4px; border-radius: 16px; background: var(--soft); }
+.film-tabs button {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+.film-tabs button small { font-size: 13px; font-weight: 500; }
+.film-tabs button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgb(60 20 10 / 0.08), 0 4px 12px rgb(60 20 10 / 0.08); }
+.film-tabs button[aria-pressed='true'] small { color: var(--red); }
+/* L'encart dessine son propre cadre : ni bordure, ni marge intérieure, ni fond.
+   Film carré + barre de lecture + pied de 44 px. */
+.film { width: 100%; height: calc(min(100vw, 640px) + 76px); }
+.film > a {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  height: 100%;
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  text-underline-offset: 3px;
+}
+.film > a svg { color: var(--red); }

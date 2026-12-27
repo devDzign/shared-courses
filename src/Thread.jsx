@@ -29,6 +29,8 @@ export default function Thread({
   readOnly,
   empty,
   extra,
+  placeholder = 'Écrire un commentaire…',
+  label = 'Votre commentaire',
 }) {
   const inputRef = useRef(null)
   const endRef = useRef(null)
@@ -112,14 +114,14 @@ export default function Thread({
             </div>
             <form className="compose" onSubmit={submit}>
               <label className="sr" htmlFor="note">
-                Votre commentaire
+                {label}
               </label>
               <input
                 id="note"
                 ref={inputRef}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="Écrire un commentaire…"
+                placeholder={placeholder}
                 maxLength={300}
                 autoComplete="off"
                 enterKeyHint="send"

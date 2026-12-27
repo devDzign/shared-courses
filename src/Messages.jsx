@@ -109,6 +109,8 @@ export default function Messages({ store, readOnly }) {
         <Thread
           title="Messages"
           subtitle={error || 'Entre vous deux, en direct'}
+          placeholder="Écrire un message…"
+          label="Votre message"
           icon={
             <span className="sheet-ico">
               <Icon name="bubble" size={22} />

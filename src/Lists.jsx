@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toItem } from './catalog.js'
 import { Icon, Logo, Veg } from './icons.jsx'
 import { cleanTitle, loadPref, longDate, savePref, shortDate, STATUSES, statusOf } from './lists.js'
+import HowTo from './HowTo.jsx'
 import Messages from './Messages.jsx'
 import { announce, diffItems, isNewItem, newNotes, seenAt } from './notify.js'
 import { useMe } from './people.js'
@@ -177,6 +178,8 @@ export default function Lists({ store, lists, status, onOpen, onLock }) {
           {error && <p className="hero-error">{error}</p>}
         </div>
       </header>
+
+      <HowTo />
 
       <section className="wrap filter-card" aria-label="Filtrer par statut">
         <div className="filters" role="radiogroup">
